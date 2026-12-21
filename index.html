@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おんどくトレ 改良版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fdfbf7;color:#334155;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+header{background:#fbbf24;padding:15px;font-weight:900;color:#78350f}main{max-width:850px;margin:auto;padding:14px}.card{background:white;border:1px solid #f5deb0;border-radius:20px;padding:17px;margin:12px 0;box-shadow:0 2px 8px #0001}
+h1{margin:0;font-size:24px}h2{font-size:18px;margin:4px 0 12px}.sub{font-size:12px}button,select,input,textarea{font:inherit}button{border:0;border-radius:12px;padding:12px 15px;font-weight:800;cursor:pointer;background:#fef3c7;color:#78350f}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#0284c7;color:white}button.record{background:#e11d48;color:white}button.next{background:#fbbf24;color:#78350f}
+button.active{outline:3px solid #92400e}button:focus-visible{outline:3px solid #2563eb}
+.controls,.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.controls button{flex:1;min-width:150px}
+label{display:block;font-weight:bold;font-size:13px;margin:8px 0 4px}input,textarea,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:white}textarea{min-height:100px}#pageText{min-height:170px;font-size:17px;line-height:1.7}.editorActions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.editorActions button{flex:1;min-width:135px}.helper{background:#eff6ff;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}
+#readingViewport{overflow-x:auto;overflow-y:hidden;max-width:100%;border-radius:12px;background:#fffdf7;scrollbar-width:thin}#sentence{font-size:clamp(23px,5vw,32px);font-weight:800;line-height:1.85;letter-spacing:.09em;white-space:pre-wrap}#sentence.vertical{writing-mode:vertical-rl;text-orientation:mixed;inline-size:clamp(260px,48vh,470px);block-size:max-content;min-block-size:100%;padding:18px 22px;margin-left:auto}#sentence.horizontal{writing-mode:horizontal-tb;min-height:180px;padding:22px 12px;line-height:1.9}#readingViewport.verticalView{direction:rtl}#readingViewport.horizontalView{direction:ltr}#readingViewport.verticalView #sentence{direction:ltr}#readingViewport.horizontalView #sentence{direction:ltr}
+.small{font-size:13px;color:#64748b}.status{padding:10px;background:#f1f5f9;border-radius:10px;font-weight:bold;min-height:44px}
+canvas{width:100%;height:170px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px}
+[hidden]{display:none!important}.tag{font-size:12px;padding:5px 10px;border-radius:20px;background:#e0f2fe}
+#mode button{padding:8px 12px}.warn{background:#fff7ed;padding:10px;border-radius:10px;font-size:13px}
+</style></head><body>
+<header><h1>📖 おんどくトレ</h1><div class="sub">自分の声とお手本を聞きくらべよう</div></header>
+<main>
+<section class="card"><div class="row" id="mode"><button id="studentMode" class="active">👧 れんしゅう</button><button id="teacherMode">👩‍🏫 お手本をつくる</button></div>
+<label for="gradeSelect">学年を選ぶ</label><select id="gradeSelect"><option value="2">2年生</option><option value="3">3年生</option><option value="other">その他・自作</option></select>
+<label for="storySelect">お話を選ぶ</label><select id="storySelect"><option value="0">スイミー</option><option value="1">みきのたからもの</option><option value="2">スーホの白い馬</option><option value="3">どうぶつ園のじゅうい</option><option value="4">いなばの白うさぎ</option></select>
+<details id="textEditor"><summary>📷 教科書の本文をかんたん登録</summary>
+<div class="helper"><strong>おすすめ：iPhone・iPadの「テキスト認識表示」を使う</strong><br>① 教科書をカメラで写す（または写真を開く）<br>② 文字を長押しして「コピー」<br>③ 下の欄を長押しして「ペースト」<br>④「このページを追加」を押す<br><small>写真そのものをアップロードする必要はありません。縦書きの認識ミスは登録前に確認してください。</small></div>
+<label for="pageNumber">ページ番号（任意）</label><input id="pageNumber" inputmode="numeric" placeholder="例：123" maxlength="5">
+<label for="pageText">このページの文章（写真からコピーして貼り付け）</label><textarea id="pageText" maxlength="10000" placeholder="ここを長押しして「ペースト」&#10;※ 入力途中の文章は自動で下書き保存します。"></textarea>
+<p class="small" id="draftInfo">入力途中は自動で下書き保存されます。</p>
+<div class="editorActions"><button class="primary" id="appendPage">＋ このページを追加</button><button id="clearDraft">入力欄を空にする</button></div>
+<label for="selectedText">登録済みの本文（まとめて確認・修正）</label><textarea id="selectedText" maxlength="50000" placeholder="まだ本文は登録されていません。"></textarea>
+<div class="editorActions"><button id="saveSelectedText">💾 本文の修正を保存</button><button id="exportText">⬇ 本文をバックアップ</button></div>
+<p class="small">文章はこの端末のブラウザに保存されます。別端末に自動同期されません。ブラウザのデータ消去で失われる場合があります。本文を含むHTMLは公開しません。</p>
+</details>
+<details><summary>＋ 自分で文章を追加する</summary><label for="newTitle">タイトル</label><input id="newTitle" maxlength="100" placeholder="自作のお話">
+<label for="newText">文章（「。」などで区切ります）</label><textarea id="newText" maxlength="10000"></textarea><button id="addStory">文章を登録</button><p class="small">文章はこのブラウザに保存されます。著作物の公開・共有にはご注意ください。</p></details></section>
+<section class="card"><div class="row" style="justify-content:space-between"><h2 id="storyTitle"></h2><span class="tag" id="counter"></span></div><div class="row" style="justify-content:flex-end"><label for="writingMode" style="margin:0">文字の向き</label><select id="writingMode" style="width:auto"><option value="vertical">縦書き（教科書風）</option><option value="horizontal">横書き</option></select></div><div id="readingViewport" class="verticalView"><div id="sentence" class="vertical"></div></div><p class="small" id="scrollHelp">文章が長いときは、右から左へスクロールできます。</p>
+<div class="row" style="justify-content:space-between"><span id="modelLabel" class="tag">お手本確認中</span><button id="prev">← まえ</button><button id="next" class="next">つぎへ →</button></div></section>
+<section class="card" id="studentPanel"><h2>① お手本を聞く → ② 自分で読む</h2><div class="controls"><button class="primary" id="playModel">🔊 お手本を聞く</button><button class="record" id="recordStudent">🎤 自分で読む</button><button id="playStudent" disabled>▶ 自分の声を聞く</button></div></section>
+<section class="card" id="teacherPanel" hidden><h2>先生・おうちの人のお手本</h2><p class="small">録音して聞き直し、よければ保存します。アクセントの自動正誤判定は行いません。</p>
+<div class="controls"><button class="record" id="recordTeacher">🎤 お手本を録音</button><button id="playTeacher" disabled>▶ 録音を確認</button><button id="saveTeacher" disabled>💾 お手本として保存</button></div>
+<p class="warn">お手本はこの端末・ブラウザ内に保存します。別の端末には自動共有されません。</p></section>
+<section class="card"><h2>声の高さの変化（参考）</h2><div class="row small"><span style="color:#0284c7">● お手本の録音</span><span style="color:#ea580c">● 自分の録音</span></div><canvas id="pitch" aria-label="録音した声の高さのグラフ"></canvas>
+<p id="pitchInfo" class="small">録音後に声の高さの変化を表示します。合成音声の波形は取得できません。</p><p class="warn">このグラフは簡易的な基本周波数の推定です。声の高さ・速さ・個人差があるため、正確なアクセント採点やNHK式アクセント検証には使用できません。</p></section>
+<div id="status" class="status" role="status" aria-live="polite">準備できました。お話を選んでね。</div>
+<p class="small">マイクはHTTPSまたはlocalhostで利用してください。iPhoneではSafariで開き、マイクの使用を許可してください。音声データは外部サーバーへ送信しません（端末の読み上げ機能はOSの実装に依存します）。</p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const presets=[
+{id:"swimmy",grade:"2",title:"スイミー",sentences:["本文を入力してください。"]},
+{id:"miki",grade:"2",title:"みきのたからもの",sentences:["本文を入力してください。"]},
+{id:"suho",grade:"2",title:"スーホの白い馬",sentences:["本文を入力してください。"]},
+{id:"zoo_vet",grade:"2",title:"どうぶつ園のじゅうい",sentences:["本文を入力してください。"]},
+{id:"inaba_rabbit",grade:"2",title:"いなばの白うさぎ",sentences:["本文を入力してください。"]},
+{id:"maigo",grade:"3",title:"まいごのかぎ",sentences:["本文を入力してください。"]},
+{id:"kitsutsuki",grade:"3",title:"きつつきの商売",sentences:["本文を入力してください。"]},
+{id:"mochi",grade:"3",title:"モチモチの木",sentences:["本文を入力してください。"]}
+];
+const splitSentences=text=>text.match(/[^。！？!?]+[。！？!?]?/g)?.map(x=>x.trim()).filter(Boolean)||[];
+let savedTexts={};try{savedTexts=JSON.parse(localStorage.getItem("ondoku_texts_v1")||"{}")||{}}catch{}
+for(const item of presets){if(typeof savedTexts[item.id]==="string"&&savedTexts[item.id].trim())item.sentences=splitSentences(savedTexts[item.id]);}
+let custom=[];try{const x=JSON.parse(localStorage.getItem("ondoku_custom_v2")||"[]");if(Array.isArray(x))custom=x.filter(s=>s&&typeof s.id==="string"&&Array.isArray(s.sentences));}catch{}
+let stories=[...presets,...custom],story=0,sentence=0,mode="student",db=null,recording=null,studentBlob=null,teacherDraft=null,teacherSaved=null,studentPitch=[],teacherPitch=[],currentAudio=null,recordTarget=null,loadToken=0;
+const key=()=>stories[story].id+"_"+sentence;
+const status=t=>$("status").textContent=t;
+function updateStorySelect(){const grade=$("gradeSelect").value;$("storySelect").replaceChildren();stories.forEach((s,i)=>{if((s.grade||"other")!==grade)return;const o=document.createElement("option");o.value=i;o.textContent=s.title;$("storySelect").append(o)});if(![...$("storySelect").options].some(o=>Number(o.value)===story))story=Number($("storySelect").options[0]?.value||0);$("storySelect").value=story;}
+function draftKey(){return "ondoku_draft_"+stories[story].id}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem(draftKey())||"{}");$("pageText").value=d.text||"";$("pageNumber").value=d.page||""}catch{$("pageText").value="";$("pageNumber").value=""}updateDraftInfo()}
+function updateDraftInfo(){$("draftInfo").textContent=$("pageText").value.trim()?"入力途中の文章をこの端末に下書き保存しています。":"入力途中は自動で下書き保存されます。"}
+function saveDraft(){try{localStorage.setItem(draftKey(),JSON.stringify({text:$("pageText").value,page:$("pageNumber").value}))}catch{status("下書きを保存できませんでした。")}updateDraftInfo()}
+function persistText(text){const item=stories[story],clean=text.trim(),lines=splitSentences(clean);if(!lines.length){status("文章を入力してください。");return false}try{savedTexts[item.id]=clean;localStorage.setItem("ondoku_texts_v1",JSON.stringify(savedTexts))}catch{status("本文を保存できませんでした。空き容量を確認してください。");return false}item.sentences=lines;sentence=0;return true}
+function stopPlayback(){speechSynthesis?.cancel();if(currentAudio){currentAudio.pause();URL.revokeObjectURL(currentAudio.src);currentAudio=null}}
+function setWritingMode(value){const vertical=value!=="horizontal";$('sentence').className=vertical?'vertical':'horizontal';$('readingViewport').className=vertical?'verticalView':'horizontalView';$('writingMode').value=vertical?'vertical':'horizontal';$('scrollHelp').textContent=vertical?'文章が長いときは、右から左へスクロールできます。':'横書きで表示しています。';requestAnimationFrame(()=>{$('readingViewport').scrollLeft=vertical?$('readingViewport').scrollWidth:0})}
+function resetLocal(){studentBlob=null;teacherDraft=null;studentPitch=[];teacherPitch=[];$("playStudent").disabled=true;$("playTeacher").disabled=true;$("saveTeacher").disabled=true;draw();}
+async function load(){if(recording){status("録音を終了してから切り替えてください。");return}stopPlayback();const token=++loadToken;resetLocal();$("storyTitle").textContent=stories[story].title;$("selectedText").value=savedTexts[stories[story].id]||"";loadDraft();$("textEditor").hidden=!(stories[story].grade==="2"||stories[story].grade==="3");$("sentence").textContent=stories[story].sentences[sentence];$("counter").textContent=(sentence+1)+" / "+stories[story].sentences.length;$("storySelect").value=story;
+teacherSaved=await readAudio(key());if(token!==loadToken)return;$("modelLabel").textContent=teacherSaved?"🎧 録音お手本あり":"🔊 端末の合成音声";$("playTeacher").disabled=!teacherSaved;$("prev").disabled=sentence===0;$("next").textContent=sentence===stories[story].sentences.length-1?"最初にもどる ↻":"つぎへ →";
+if(teacherSaved){teacherPitch=await extractPitch(teacherSaved).catch(()=>[]);if(token!==loadToken)return;draw()}status("お手本を聞いてから、声に出して読もう。");}
+function setMode(m){if(recording){status("録音を終了してから切り替えてください。");return}mode=m;$("studentPanel").hidden=m!=="student";$("teacherPanel").hidden=m!=="teacher";$("studentMode").classList.toggle("active",m==="student");$("teacherMode").classList.toggle("active",m==="teacher");}
+function openDB(){return new Promise((res,rej)=>{if(!("indexedDB"in window)){res(null);return}const r=indexedDB.open("OndokuTreDB",2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("teacherAudio"))r.result.createObjectStore("teacherAudio",{keyPath:"key"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function readAudio(k){return new Promise(resolve=>{if(!db)return resolve(null);try{const r=db.transaction("teacherAudio").objectStore("teacherAudio").get(k);r.onsuccess=()=>resolve(r.result?.blob||null);r.onerror=()=>resolve(null)}catch{resolve(null)}})}
+function writeAudio(k,blob){return new Promise((resolve,reject)=>{if(!db)return reject(new Error("端末内保存を利用できません"));const tx=db.transaction("teacherAudio","readwrite");tx.objectStore("teacherAudio").put({key:k,blob,timestamp:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function playBlob(blob){stopPlayback();const u=URL.createObjectURL(blob),a=new Audio(u);currentAudio=a;a.onended=()=>{URL.revokeObjectURL(u);if(currentAudio===a)currentAudio=null};a.onerror=()=>{status("音声を再生できませんでした。");URL.revokeObjectURL(u);if(currentAudio===a)currentAudio=null};a.play().catch(()=>status("再生できません。画面をタップして再試行してください。"))}
+async function playModel(){stopPlayback();if(teacherSaved){playBlob(teacherSaved);return}if(!("speechSynthesis"in window)){status("この端末は読み上げに対応していません。");return}const u=new SpeechSynthesisUtterance(stories[story].sentences[sentence]);u.lang="ja-JP";u.rate=.85;u.onerror=()=>status("読み上げができませんでした。");speechSynthesis.speak(u);status("端末の合成音声で読み上げています。")}
+function setRecordUI(){const active=!!recording;$("recordStudent").textContent=active&&recordTarget==="student"?"■ 録音をおわる":"🎤 自分で読む";$("recordTeacher").textContent=active&&recordTarget==="teacher"?"■ 録音をおわる":"🎤 お手本を録音";["playModel","playStudent","playTeacher","saveTeacher","prev","next","storySelect","addStory","studentMode","teacherMode"].forEach(id=>$(id).disabled=active || (id==="playStudent"&&!studentBlob)||(id==="playTeacher"&&!teacherDraft&&!teacherSaved)||(id==="saveTeacher"&&!teacherDraft)||(id==="prev"&&sentence===0));$("recordStudent").disabled=active&&recordTarget!=="student";$("recordTeacher").disabled=active&&recordTarget!=="teacher";}
+async function toggleRecord(target){if(recording){if(recordTarget===target&&recording.state!=="inactive")recording.stop();return}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status("マイク録音に対応していません。HTTPSで開いてください。");return}
+stopPlayback();let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});const mime=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(x=>MediaRecorder.isTypeSupported(x));const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];recording=recorder;recordTarget=target;
+recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+recorder.onerror=()=>status("録音中にエラーが発生しました。");
+recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());recording=null;recordTarget=null;setRecordUI();const blob=new Blob(chunks,{type:recorder.mimeType||"audio/mp4"});if(!blob.size){status("音声が録音されませんでした。");return}if(target==="student"){studentBlob=blob;studentPitch=await extractPitch(blob).catch(()=>[]);status("録音できました！自分の声を聞いてみよう。")}else{teacherDraft=blob;teacherPitch=await extractPitch(blob).catch(()=>[]);status("録音できました。再生して確認してから保存してください。")}setRecordUI();draw()};
+recorder.start();setRecordUI();status("🔴 録音中です。読み終わったらもう一度ボタンを押してください。");
+}catch(e){stream?.getTracks().forEach(t=>t.stop());status("マイクを使えませんでした。ブラウザの許可設定を確認してください。 "+e.message)}}
+async function extractPitch(blob){const ctx=new (window.AudioContext||window.webkitAudioContext)();try{const ab=await blob.arrayBuffer(),buf=await ctx.decodeAudioData(ab),data=buf.getChannelData(0),rate=buf.sampleRate;const windowSize=Math.min(2048,Math.floor(rate*.05)),hop=Math.max(1,Math.floor(rate*.065)),result=[];for(let start=0;start+windowSize<data.length&&result.length<400;start+=hop){const frame=data.subarray(start,start+windowSize);let rms=0;for(let i=0;i<frame.length;i++)rms+=frame[i]*frame[i];rms=Math.sqrt(rms/frame.length);if(rms<.012){result.push(null);continue}const minLag=Math.floor(rate/500),maxLag=Math.min(Math.floor(rate/75),Math.floor(windowSize/2));let best=0,lag=0;for(let l=minLag;l<=maxLag;l++){let diff=0;for(let j=0;j<windowSize-l;j+=2){const d=frame[j]-frame[j+l];diff+=d*d}const score=diff/(windowSize-l);if(lag===0||score<best){best=score;lag=l}}const hz=rate/lag;result.push(hz>=75&&hz<=500&&best<.15?hz:null)}return result}finally{await ctx.close()}}
+function draw(){const c=$("pitch"),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(rect.width*dpr));c.height=Math.round(170*dpr);const ctx=c.getContext("2d");ctx.scale(dpr,dpr);const w=rect.width,h=170;ctx.clearRect(0,0,w,h);ctx.strokeStyle="#e2e8f0";for(let y=30;y<h;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+function line(arr,color){if(!arr.length)return;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();let started=false;arr.forEach((v,i)=>{if(v===null||!Number.isFinite(v)){started=false;return}const x=12+i/(Math.max(1,arr.length-1))*(w-24),y=h-10-(Math.log2(v/75)/Math.log2(500/75))*(h-20);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke()}line(teacherPitch,"#0284c7");line(studentPitch,"#ea580c");$("pitchInfo").textContent=teacherPitch.length||studentPitch.length?"録音の基本周波数（約75〜500Hz）を時間方向に表示。無声音・推定できない区間は線が途切れます。":"録音後に声の高さの変化を表示します。合成音声の波形は取得できません。"}
+$("studentMode").onclick=()=>setMode("student");$("teacherMode").onclick=()=>setMode("teacher");
+$("gradeSelect").onchange=()=>{if(recording){status("録音を終了してから切り替えてください。");return}sentence=0;updateStorySelect();load()};
+$("pageText").addEventListener("input",saveDraft);$("pageNumber").addEventListener("input",saveDraft);
+$("appendPage").onclick=()=>{if(recording)return;const page=$("pageText").value.trim();if(!page){status("まず、このページの文章を貼り付けてください。");return}const existing=savedTexts[stories[story].id]||"";const joined=[existing,page].filter(Boolean).join("\\n\\n");if(!persistText(joined))return;try{localStorage.removeItem(draftKey())}catch{}load();$("textEditor").open=true;status("ページの文章を追加しました。続きのページを貼り付けられます。")};
+$("clearDraft").onclick=()=>{if(!$("pageText").value.trim()){return}if(!confirm("入力途中の文章だけを消しますか？ 登録済みの本文は消えません。"))return;$("pageText").value="";$("pageNumber").value="";saveDraft()};
+$("saveSelectedText").onclick=()=>{if(recording)return;if(!persistText($("selectedText").value))return;load();$("textEditor").open=true;status("本文の修正を保存しました。")};
+$("exportText").onclick=()=>{const item=stories[story],content=savedTexts[item.id]||"";if(!content){status("バックアップする本文がありません。");return}const blob=new Blob([content],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=item.title+".txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);status("本文のバックアップを保存しました。")};
+$("storySelect").onchange=e=>{story=Number(e.target.value);sentence=0;load()};
+$("prev").onclick=()=>{if(sentence>0){sentence--;load()}};
+$("next").onclick=()=>{sentence=(sentence+1)%stories[story].sentences.length;load()};
+$("playModel").onclick=playModel;$("recordStudent").onclick=()=>toggleRecord("student");$("recordTeacher").onclick=()=>toggleRecord("teacher");
+$("playStudent").onclick=()=>studentBlob&&playBlob(studentBlob);$("playTeacher").onclick=()=>{const b=teacherDraft||teacherSaved;if(b)playBlob(b)};
+$("saveTeacher").onclick=async()=>{if(!teacherDraft)return;try{await writeAudio(key(),teacherDraft);teacherSaved=teacherDraft;teacherDraft=null;$("modelLabel").textContent="🎧 録音お手本あり";setRecordUI();status("お手本をこの端末に保存しました。")}catch(e){status("保存できませんでした。空き容量やブラウザ設定を確認してください。 "+e.message)}};
+$("addStory").onclick=()=>{if(recording)return;const text=$("newText").value.trim(),title=$("newTitle").value.trim()||"自作のお話";if(!text){status("文章を入力してください。");return}const sentences=text.match(/[^。！？!?]+[。！？!?]?/g)?.map(s=>s.trim()).filter(Boolean)||[];if(!sentences.length){status("文章を確認してください。");return}const s={id:"custom_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),title,sentences};custom.push(s);try{localStorage.setItem("ondoku_custom_v2",JSON.stringify(custom))}catch{status("文章の保存容量が足りません。")}stories.push(s);$("gradeSelect").value="other";story=stories.length-1;sentence=0;updateStorySelect();$("newText").value="";$("newTitle").value="";load()};
+$('writingMode').onchange=e=>{setWritingMode(e.target.value);try{localStorage.setItem('ondoku_writing_mode',e.target.value)}catch{}};
+window.addEventListener("resize",draw);
+(async()=>{updateStorySelect();try{db=await openDB()}catch{status("録音お手本の保存が使えない環境です。")}let wm='vertical';try{wm=localStorage.getItem('ondoku_writing_mode')||'vertical'}catch{}setWritingMode(wm);await load()})();
+</script></body></html>
